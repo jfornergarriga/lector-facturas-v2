@@ -1,0 +1,16 @@
+.env
+node_modules/
+.datos/
+.runtime/
+Facturas/
+salida/
+*.[pP][dD][fF]
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[wW][eE][bB][pP]
+*.[pP][nN][gG]
+*.[jJ][sS][oO][nN]
+!/package.json
+!/package-lock.json
+!/factura-proveedor.schema.json
+spec.md

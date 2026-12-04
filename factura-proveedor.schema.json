@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Factura de proveedor",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "contact",
+    "number",
+    "date",
+    "due_date",
+    "currency",
+    "payment_method",
+    "discount",
+    "items",
+    "totals"
+  ],
+  "properties": {
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "vat_id",
+        "address"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Razón social o nombre del proveedor que emite la factura"
+        },
+        "vat_id": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "NIF/CIF/VAT del proveedor sin espacios ni guiones, con el prefijo de país si la factura lo trae (ej. B12345678, IE3668997OH)"
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "Dirección postal completa del proveedor en una sola línea"
+        }
+      },
+      "description": "Proveedor (emisor de la factura)"
+    },
+    "number": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Número de factura del proveedor, tal como aparece"
+    },
+    "date": {
+      "type": "string",
+      "format": "date",
+      "description": "Fecha de emisión, YYYY-MM-DD"
+    },
+    "due_date": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date",
+      "description": "Fecha de vencimiento, YYYY-MM-DD"
+    },
+    "currency": {
+      "type": "string",
+      "pattern": "^[A-Z]{3}$",
+      "description": "Moneda ISO 4217 (EUR, USD, GBP…)"
+    },
+    "payment_method": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "transferencia",
+        "domiciliacion",
+        "tarjeta",
+        "efectivo",
+        "paypal",
+        "otro",
+        null
+      ],
+      "description": "Forma de pago indicada en la factura"
+    },
+    "discount": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "description": "Descuento global sobre el documento, en porcentaje (10 = 10 %)"
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "description": "Líneas de la factura",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "description",
+          "sku",
+          "units",
+          "price",
+          "discount",
+          "taxes",
+          "supplied"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Concepto de la línea"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Detalle adicional de la línea, si lo hay"
+          },
+          "sku": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Referencia del producto, si aparece"
+          },
+          "units": {
+            "type": "number",
+            "description": "Cantidad (1 si no se indica)"
+          },
+          "price": {
+            "type": "number",
+            "description": "Precio unitario antes de impuestos y descuentos, en la moneda de la factura"
+          },
+          "discount": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Descuento de la línea, en porcentaje (10 = 10 %)"
+          },
+          "taxes": {
+            "type": "array",
+            "description": "Códigos de impuestos aplicables a la línea. Omite el IVA que no esté en el catálogo y conserva los demás códigos admitidos. Usa una lista vacía si no queda ningún código o si la línea es un suplido",
+            "items": {
+              "type": "string",
+              "enum": [
+                "iva_21",
+                "iva_10",
+                "iva_4",
+                "iva_0",
+                "iva_exento",
+                "iva_no_sujeto",
+                "inversion_sujeto_pasivo_21",
+                "inversion_sujeto_pasivo_10",
+                "importacion_21",
+                "adquisicion_intracomunitaria_bienes_0",
+                "retencion_19_capital_mobiliario",
+                "retencion_19_alquiler"
+              ]
+            }
+          },
+          "supplied": {
+            "type": "boolean",
+            "description": "true si es un suplido (gasto pagado por cuenta del cliente, fuera de la base imponible)"
+          }
+        }
+      }
+    },
+    "totals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "subtotal",
+        "tax",
+        "retention",
+        "total"
+      ],
+      "properties": {
+        "subtotal": {
+          "type": "number",
+          "description": "Base imponible total tras descuentos, excluidos los suplidos. Si solo se indica el importe final y no hay desglose, coincide con total"
+        },
+        "tax": {
+          "type": "number",
+          "description": "Suma de los impuestos añadidos, excluida la retención"
+        },
+        "retention": {
+          "type": "number",
+          "description": "Retención total (positiva; 0 si no hay)"
+        },
+        "total": {
+          "type": "number",
+          "description": "Importe final: subtotal más impuestos y suplidos, menos retención"
+        }
+      },
+      "description": "Totales de la factura"
+    }
+  }
+}

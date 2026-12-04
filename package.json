@@ -1,0 +1,17 @@
+{
+  "name": "lector-facturas",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "abrir": "node iniciar.mjs",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "adm-zip": "0.5.17",
+    "ajv": "8.18.0",
+    "ajv-formats": "3.0.1",
+    "openai": "6.34.0"
+  }
+}

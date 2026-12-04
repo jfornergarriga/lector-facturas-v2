@@ -1,0 +1,727 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Lector de Facturas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #f5f2fb;
+      background: #100e15;
+      --claro: #ded0ff;
+      --suave: #bcb3cb;
+      --linea: #3a3345;
+      --panel: #1b1723;
+      --verde: #d7f69a;
+      --foco: #c19bff;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100vh; }
+    button, input, select { font: inherit; }
+    button, .boton {
+      min-height: 42px;
+      border: 1px solid var(--linea);
+      border-radius: 999px;
+      color: inherit;
+      background: #211a2d;
+      padding: .56rem 1rem;
+      cursor: pointer;
+      font-weight: 650;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    button:hover, .boton:hover { border-color: var(--foco); }
+    button:disabled { opacity: .5; cursor: default; }
+    :focus-visible { outline: 2px solid var(--foco); outline-offset: 3px; }
+    .principal { color: #211634; background: #f7f1ff; border-color: #f7f1ff; }
+    .principal:hover { background: #e8d9ff; border-color: #e8d9ff; }
+    .barra {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 1.15rem clamp(1rem, 4vw, 2rem);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+    }
+    .marca { display: flex; align-items: center; gap: .65rem; font-weight: 730; letter-spacing: -.025em; }
+    .marca::before {
+      content: "";
+      width: 18px;
+      height: 23px;
+      border: 1px solid #d5b9ff;
+      border-radius: 4px;
+      background: linear-gradient(#d5b9ff, #d5b9ff) center 8px / 8px 1px no-repeat,
+        linear-gradient(#d5b9ff, #d5b9ff) center 13px / 8px 1px no-repeat, #34244b;
+      box-shadow: 0 0 14px #9c68ff42;
+    }
+    main { max-width: 1120px; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2rem) 4rem; }
+    .portada {
+      position: relative;
+      overflow: hidden;
+      isolation: isolate;
+      display: grid;
+      justify-items: center;
+      text-align: center;
+      padding: clamp(2.4rem, 6vw, 4.5rem) 1rem;
+      border: 1px solid #423452;
+      border-radius: 25px;
+      background: radial-gradient(ellipse at 50% 50%, #181120 20%, #120d1b 66%, #1d152b);
+    }
+    .portada::before, .portada::after { content: ""; position: absolute; z-index: -1; pointer-events: none; }
+    .portada::before {
+      inset: -10%;
+      background:
+        radial-gradient(ellipse at 87% -15%, transparent 28%, #853bde8a 37%, #9f78ffab 41%, #37c6c07d 45%, transparent 51%),
+        radial-gradient(ellipse at 7% 135%, transparent 31%, #9047d497 40%, #b4e85758 44%, #49bfd567 48%, transparent 54%);
+      filter: blur(13px);
+    }
+    .portada::after {
+      inset: 0;
+      opacity: .24;
+      background:
+        repeating-radial-gradient(circle at 30% 20%, #fff2 0 1px, transparent 1px 3px) 2px 3px / 7px 9px,
+        repeating-radial-gradient(circle at 80% 75%, #0008 0 1px, transparent 1px 4px) 5px 1px / 11px 13px;
+    }
+    h1 { margin: 0; color: var(--claro); font-size: clamp(2.35rem, 7vw, 4.4rem); line-height: 1.02; letter-spacing: -.065em; font-weight: 850; }
+    .portada p { margin: .85rem 0 0; font-size: clamp(.95rem, 3vw, 1.1rem); color: #efe7f9; }
+    .zona {
+      margin-top: 1.05rem;
+      border: 1px dashed #716180;
+      border-radius: 20px;
+      background: #1b1624;
+      padding: clamp(1.1rem, 4vw, 2.2rem);
+      text-align: center;
+      transition: background .16s, border-color .16s;
+    }
+    .zona.encima { background: #302146; border-color: #debfff; }
+    h2 { margin: 0; font-size: 1.3rem; letter-spacing: -.028em; }
+    .zona p, .ayuda { color: var(--suave); margin: .45rem 0 .85rem; line-height: 1.45; }
+    .acciones { display: flex; flex-wrap: wrap; align-items: center; gap: .55rem; }
+    .zona .acciones { justify-content: center; }
+    .aviso { min-height: 1.3rem; margin: .8rem 0 0; color: var(--suave); }
+    [data-error="true"] { color: #ffb1be; }
+    .seleccion {
+      margin-top: .9rem;
+      background: var(--panel);
+      border: 1px solid var(--linea);
+      border-radius: 15px;
+      padding: .85rem 1rem;
+    }
+    .fila { display: flex; justify-content: space-between; align-items: center; gap: .7rem; flex-wrap: wrap; }
+    .seleccion ul { margin: .5rem 0 0; padding: 0 0 0 1.15rem; color: var(--suave); max-height: 8rem; overflow: auto; }
+    .seleccion li { overflow-wrap: anywhere; padding: .14rem 0; }
+    progress { width: 100%; margin-top: .7rem; accent-color: #b28aff; height: .7rem; }
+    .resultados { margin-top: 2rem; }
+    .encabezado-resultados { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem .75rem; }
+    .tiempo-lote { color: var(--suave); font-size: .95rem; }
+    .rejilla { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: .7rem; margin-top: .9rem; }
+    .tarjeta {
+      min-width: 0;
+      border-radius: 15px;
+      display: grid;
+      gap: .45rem;
+      text-align: left;
+      align-content: start;
+      justify-content: stretch;
+      padding: .9rem 1rem;
+      background: linear-gradient(140deg, #231b30, #1a1621);
+    }
+    .tarjeta strong { font-size: 1.25rem; overflow-wrap: anywhere; }
+    .subtitulo-tarjeta { color: var(--claro); font-size: .95rem; overflow-wrap: anywhere; }
+    .tarjeta small { color: var(--suave); font-size: .82rem; font-weight: 550; }
+    .estado { color: var(--verde); font-size: .9rem; font-weight: 570; }
+    .fallida .estado { color: #ffb1be; }
+    dialog { border: 1px solid #544461; border-radius: 18px; color: inherit; background: #1a1521; padding: 1.15rem; width: min(94vw, 470px); }
+    dialog::backdrop { background: #08060bdc; }
+    dialog p { line-height: 1.45; }
+    dialog label { display: grid; gap: .35rem; min-width: 0; }
+    input, select {
+      min-width: 0;
+      min-height: 37px;
+      background: #151119;
+      color: inherit;
+      border: 1px solid #51445d;
+      border-radius: 8px;
+      padding: .45rem .55rem;
+    }
+    input::placeholder { color: #a89bb8; }
+    input[type="checkbox"] { min-height: 0; accent-color: #cbaaff; }
+    #detalle { width: 80vw; height: 80vh; max-width: 1440px; padding: 0; }
+    #detalle[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+    .encabezado-modal { padding: .8rem 1rem; border-bottom: 1px solid var(--linea); }
+    .encabezado-modal h2 { overflow-wrap: anywhere; min-width: 0; }
+    .columnas { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .visor { background: #0e0b12; min-height: 0; overflow: auto; display: grid; place-items: center; border-right: 1px solid var(--linea); }
+    .visor img { max-width: 100%; max-height: 100%; object-fit: contain; }
+    .visor iframe { width: 100%; height: 100%; min-height: 320px; border: 0; }
+    .datos { overflow: auto; padding: 1rem; min-width: 0; }
+    .datos fieldset { border: 1px solid var(--linea); border-radius: 11px; min-width: 0; margin: 0 0 .85rem; padding: .7rem; }
+    .datos legend { color: var(--claro); padding: 0 .25rem; font-weight: 700; }
+    .campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: .65rem; }
+    .campos label { font-size: .9rem; color: var(--suave); }
+    .campos input, .campos select { width: 100%; }
+    .impuestos { grid-column: 1 / -1; }
+    .impuestos summary { cursor: pointer; color: var(--suave); }
+    .impuestos label { display: flex; align-items: center; margin: .4rem 0; }
+    .impuestos input { width: auto; }
+    @media (max-width: 730px) {
+      #detalle { width: 94vw; height: 88vh; }
+      .columnas { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(135px, 35%) minmax(0, 1fr); }
+      .visor { border-right: 0; border-bottom: 1px solid var(--linea); }
+      .visor iframe { min-height: 135px; }
+    }
+    @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="barra">
+    <span class="marca">Lector de Facturas</span>
+    <button id="ajustes" type="button" disabled>Configurar clave</button>
+  </header>
+  <main>
+    <section class="portada" aria-labelledby="titulo">
+      <h1 id="titulo">Lector de Facturas</h1>
+      <p>Extrae, comprueba y descarga los datos de tus facturas.</p>
+    </section>
+    <section class="zona" id="zona" aria-labelledby="tituloCargar">
+      <h2 id="tituloCargar">Arrastra tus facturas aquí</h2>
+      <p>PDF, JPG, JPEG, PNG, WebP y SVG</p>
+      <div class="acciones">
+        <button id="elegirArchivos" class="principal" type="button" disabled>Seleccionar archivos</button>
+        <button id="elegirCarpeta" type="button" disabled>Seleccionar carpeta</button>
+      </div>
+      <input id="archivos" type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.svg" multiple hidden>
+      <input id="carpeta" type="file" webkitdirectory multiple hidden>
+    </section>
+    <p id="aviso" class="aviso" role="status" aria-live="polite">Abriendo la aplicación…</p>
+    <section id="seleccion" class="seleccion" aria-labelledby="cantidad" hidden>
+      <div class="fila">
+        <strong id="cantidad"></strong>
+        <div class="acciones">
+          <button id="vaciar" type="button">Quitar selección</button>
+          <button id="analizar" class="principal" type="button">Analizar facturas</button>
+        </div>
+      </div>
+      <ul id="lista"></ul>
+      <progress id="progreso" aria-label="Progreso de la tanda" hidden></progress>
+    </section>
+    <section id="resultados" class="resultados" aria-labelledby="tituloResultados" hidden>
+      <div class="fila">
+        <div class="encabezado-resultados">
+          <h2 id="tituloResultados">Resultados del lote</h2>
+          <span id="tiempoLote" class="tiempo-lote"></span>
+        </div>
+        <button id="descargar" class="principal" type="button">Descargar resultados</button>
+      </div>
+      <div id="tarjetas" class="rejilla"></div>
+    </section>
+  </main>
+  <dialog id="claveModal" aria-labelledby="tituloClave">
+    <form id="formClave">
+      <h2 id="tituloClave">Clave de OpenAI</h2>
+      <p class="ayuda">Introduce tu clave para enviar facturas a OpenAI.</p>
+      <label>Clave de API
+        <input id="clave" type="password" autocomplete="off" spellcheck="false" maxlength="512" required>
+      </label>
+      <p id="errorClave" class="aviso" data-error="true" role="status"></p>
+      <div class="acciones">
+        <button class="principal" id="guardarClave" type="submit">Guardar clave</button>
+        <button id="cerrarClave" type="button">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="loteModal" aria-labelledby="tituloLote">
+    <form method="dialog">
+      <h2 id="tituloLote">¿Qué quieres hacer con el lote?</h2>
+      <p class="ayuda">Si empiezas un lote nuevo, sus resultados reemplazarán a los actuales.</p>
+      <div class="acciones">
+        <button class="principal" value="anadir">Añadir al lote actual</button>
+        <button value="nuevo">Nuevo lote</button>
+        <button value="cancelar">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="detalle" aria-labelledby="tituloDetalle">
+    <header class="encabezado-modal fila">
+      <h2 id="tituloDetalle"></h2>
+      <button id="cerrarDetalle" type="button">Cerrar</button>
+    </header>
+    <div class="columnas">
+      <div id="visor" class="visor"></div>
+      <form id="formFactura" class="datos">
+        <div id="campos"></div>
+        <button id="guardarFactura" class="principal" type="submit">Guardar cambios</button>
+        <p id="avisoFactura" class="aviso" role="status"></p>
+      </form>
+    </div>
+  </dialog>
+  <script>
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const mime = {
+      pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg',
+      png: 'image/png', webp: 'image/webp', svg: 'image/svg+xml'
+    };
+    const pagos = ['transferencia', 'domiciliacion', 'tarjeta', 'efectivo', 'paypal', 'otro'];
+    const impuestos = {
+      iva_21: 'IVA 21 %', iva_10: 'IVA 10 %', iva_4: 'IVA 4 %', iva_0: 'IVA 0 %',
+      iva_exento: 'IVA exento', iva_no_sujeto: 'IVA no sujeto',
+      inversion_sujeto_pasivo_21: 'Inversión del sujeto pasivo 21 %',
+      inversion_sujeto_pasivo_10: 'Inversión del sujeto pasivo 10 %', importacion_21: 'Importación 21 %',
+      adquisicion_intracomunitaria_bienes_0: 'Adquisición intracomunitaria de bienes',
+      retencion_19_capital_mobiliario: 'Retención por capital mobiliario 19 %',
+      retencion_19_alquiler: 'Retención sobre alquiler 19 %'
+    };
+    const etiquetas = {
+      name: 'Nombre', vat_id: 'NIF / VAT', address: 'Dirección', number: 'Número de factura',
+      date: 'Fecha de emisión', due_date: 'Fecha de vencimiento', currency: 'Moneda',
+      payment_method: 'Forma de pago', discount: 'Descuento (%)', description: 'Descripción',
+      sku: 'Referencia', units: 'Unidades', price: 'Precio unitario', supplied: 'Suplido',
+      subtotal: 'Subtotal', tax: 'Impuestos', retention: 'Retención', total: 'Total'
+    };
+    const tipo = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 });
+    const estado = { lectura: '', clave: false, archivos: [], facturas: [], ocupado: false, activa: null };
+    const maxArchivo = 50_000_000;
+    let camposEdicion = [];
+    let botonDetalle = null;
+    let continuarConClave = false;
+
+    function nodo(tag, contenido, clase) {
+      const elemento = document.createElement(tag);
+      if (contenido !== undefined) elemento.textContent = contenido;
+      if (clase) elemento.className = clase;
+      return elemento;
+    }
+
+    function aviso(texto, error = false, destino = 'aviso') {
+      $(destino).textContent = texto;
+      $(destino).dataset.error = String(error);
+    }
+
+    async function api(ruta, opciones = {}) {
+      const headers = new Headers(opciones.headers);
+      if (estado.lectura) headers.set('X-Lector-Sesion', estado.lectura);
+      if (opciones.json !== undefined) headers.set('Content-Type', 'application/json');
+      const respuesta = await fetch(ruta, {
+        ...opciones, headers,
+        body: opciones.json === undefined ? opciones.body : JSON.stringify(opciones.json)
+      });
+      if (!respuesta.ok) {
+        const datos = await respuesta.json().catch(() => null);
+        throw new Error(datos?.error || 'No se pudo completar la operación.');
+      }
+      return respuesta.json();
+    }
+
+    function urlLectura(ruta) {
+      return ruta + '?lectura=' + encodeURIComponent(estado.lectura);
+    }
+
+    function extension(archivo) {
+      return archivo.name.split('.').pop().toLowerCase();
+    }
+
+    function actualizarSeleccion() {
+      const total = estado.archivos.length;
+      $('seleccion').hidden = !total;
+      $('cantidad').textContent = total + (total === 1 ? ' archivo seleccionado' : ' archivos seleccionados');
+      $('lista').replaceChildren(...estado.archivos.map(archivo => nodo('li', archivo.name)));
+      $('elegirArchivos').disabled = $('elegirCarpeta').disabled = !estado.lectura || estado.ocupado;
+      $('analizar').disabled = $('vaciar').disabled = estado.ocupado;
+      $('progreso').hidden = !estado.ocupado;
+    }
+
+    function agregar(archivos) {
+      if (estado.ocupado || !estado.lectura) return;
+      let descartados = 0;
+      for (const archivo of archivos) {
+        if (!Object.hasOwn(mime, extension(archivo)) || !archivo.size || archivo.size > maxArchivo) {
+          descartados++;
+        } else {
+          estado.archivos.push(archivo);
+        }
+      }
+      actualizarSeleccion();
+      aviso(descartados
+        ? descartados + ' archivo(s) omitido(s). Comprueba que tengan un formato admitido, pesen hasta 50 MB y no estén vacíos.'
+        : '', descartados > 0);
+    }
+
+    async function archivosDeEntrada(entrada) {
+      const leerArchivo = item => new Promise((ok, error) => item.file(ok, error));
+      if (entrada.isFile) return [await leerArchivo(entrada)];
+      const lector = entrada.createReader();
+      const archivos = [];
+      let grupo;
+      do {
+        grupo = await new Promise((ok, error) => lector.readEntries(ok, error));
+        archivos.push(...await Promise.all(grupo.filter(item => item.isFile).map(leerArchivo)));
+      } while (grupo.length);
+      return archivos;
+    }
+
+    async function importarArrastre(evento) {
+      evento.preventDefault();
+      $('zona').classList.remove('encima');
+      if (!estado.lectura || estado.ocupado) return;
+      const alternativas = [...evento.dataTransfer.files];
+      const entradas = [...evento.dataTransfer.items].filter(item => item.kind === 'file').map(item =>
+        item.getAsEntry?.() || item.webkitGetAsEntry?.()
+      ).filter(Boolean);
+      try {
+        agregar(entradas.length ? (await Promise.all(entradas.map(archivosDeEntrada))).flat() : alternativas);
+      } catch {
+        aviso('No se pudo leer la carpeta. Prueba con el botón Seleccionar carpeta.', true);
+      }
+    }
+
+    function mostrarClave(continuar = false) {
+      continuarConClave = continuar;
+      $('clave').value = '';
+      aviso('', false, 'errorClave');
+      $('claveModal').showModal();
+      $('clave').focus();
+    }
+
+    function pedirModo() {
+      if (!estado.facturas.length) return Promise.resolve('nuevo');
+      const modal = $('loteModal');
+      modal.returnValue = 'cancelar';
+      modal.showModal();
+      return new Promise(resolve => modal.addEventListener('close', () => resolve(modal.returnValue), { once: true }));
+    }
+
+    async function prepararImagenes(archivo) {
+      const ext = extension(archivo);
+      const url = URL.createObjectURL(new Blob([archivo], { type: mime[ext] }));
+      try {
+        const imagen = new Image();
+        imagen.src = url;
+        await imagen.decode();
+        const canvas = document.createElement('canvas');
+        const contexto = canvas.getContext('2d', { willReadFrequently: true });
+        const escala = Math.min(1, 800 / Math.max(imagen.naturalWidth, imagen.naturalHeight));
+        function dibujar(factor) {
+          canvas.width = Math.max(1, Math.round(imagen.naturalWidth * factor));
+          canvas.height = Math.max(1, Math.round(imagen.naturalHeight * factor));
+          contexto.fillStyle = '#fff';
+          contexto.fillRect(0, 0, canvas.width, canvas.height);
+          contexto.drawImage(imagen, 0, 0, canvas.width, canvas.height);
+        }
+        dibujar(escala);
+        const pixeles = contexto.getImageData(0, 0, canvas.width, canvas.height);
+        for (let i = 0; i < pixeles.data.length; i += 4) {
+          const gris = .299 * pixeles.data[i] + .587 * pixeles.data[i + 1] + .114 * pixeles.data[i + 2];
+          pixeles.data[i] = pixeles.data[i + 1] = pixeles.data[i + 2] = gris;
+        }
+        contexto.putImageData(pixeles, 0, 0);
+        const blob = (formato, calidad) => new Promise(resolve => canvas.toBlob(resolve, formato, calidad));
+        const ligera = await blob('image/jpeg', .82);
+        let alta = null;
+        if (ext === 'svg' && imagen.naturalWidth * imagen.naturalHeight <= 30_000_000) {
+          dibujar(1);
+          alta = await blob('image/png');
+        }
+        return { ligera, alta };
+      } finally {
+        URL.revokeObjectURL(url);
+      }
+    }
+
+    async function subir(id, archivo) {
+      const ruta = '/api/tandas/' + id + '/documentos/' + crypto.randomUUID();
+      await api(ruta + '/original?nombre=' + encodeURIComponent(archivo.name), { method: 'PUT', body: archivo });
+      if (extension(archivo) === 'pdf') return;
+      const variantes = await prepararImagenes(archivo).catch(() => ({}));
+      for (const [variante, imagen] of Object.entries(variantes)) {
+        if (imagen && imagen.size <= maxArchivo) await api(ruta + '/' + variante, { method: 'PUT', body: imagen });
+      }
+    }
+
+    async function esperarTanda(id) {
+      let errores = 0;
+      for (;;) {
+        let datos;
+        try {
+          datos = await api('/api/estado');
+          errores = 0;
+        } catch (error) {
+          if (++errores >= 3) throw error;
+          await new Promise(resolve => setTimeout(resolve, 1200));
+          continue;
+        }
+        const tanda = datos.tanda;
+        if (tanda?.id !== id) throw new Error('La tanda ya no está disponible. Vuelve a cargar los archivos.');
+        if (tanda.etapa === 'error') {
+          if (tanda.claveInvalida) {
+            estado.clave = false;
+            $('ajustes').textContent = 'Configurar clave';
+          }
+          throw new Error(tanda.error);
+        }
+        if (tanda.etapa === 'terminada') return datos;
+        const segunda = tanda.pasada === 2;
+        const total = segunda ? tanda.totalReintentos : tanda.documentos.length;
+        const pendientes = segunda ? ['segunda', 'reintentando'] : ['pendiente', 'leyendo'];
+        const terminados = total - tanda.documentos.filter(doc => pendientes.includes(doc.estado)).length;
+        $('progreso').max = total;
+        $('progreso').value = terminados;
+        aviso((segunda ? 'Segunda pasada. ' : 'Primera pasada. ') + terminados + ' de ' + total + ' archivos procesados.');
+        await new Promise(resolve => setTimeout(resolve, 950));
+      }
+    }
+
+    async function iniciarAnalisis() {
+      if (!estado.archivos.length || estado.ocupado) return;
+      if (!estado.clave) {
+        mostrarClave(true);
+        return;
+      }
+      const modo = await pedirModo();
+      if (modo === 'cancelar') return;
+      estado.ocupado = true;
+      actualizarSeleccion();
+      const progreso = $('progreso');
+      progreso.max = estado.archivos.length;
+      progreso.value = 0;
+      try {
+        const { id } = await api('/api/tandas', { method: 'POST', json: { modo } });
+        for (const [i, archivo] of estado.archivos.entries()) {
+          aviso('Preparando archivo ' + (i + 1) + ' de ' + estado.archivos.length + '…');
+          await subir(id, archivo);
+          progreso.value = i + 1;
+        }
+        progreso.value = 0;
+        await api('/api/tandas/' + id + '/ejecutar', { method: 'POST' });
+        const { facturas, segundosLote } = await esperarTanda(id);
+        estado.facturas = facturas;
+        estado.archivos = [];
+        mostrarResultados(segundosLote);
+        aviso('Análisis terminado. Ya puedes revisar y descargar los resultados.');
+      } catch (error) {
+        aviso(error.message, true);
+      } finally {
+        estado.ocupado = false;
+        actualizarSeleccion();
+      }
+    }
+
+    function mostrarResultados(segundosLote) {
+      $('resultados').hidden = !estado.facturas.length;
+      $('tiempoLote').textContent = 'Tiempo total · ' + tipo.format(segundosLote) + ' s';
+      $('tarjetas').replaceChildren(...estado.facturas.map(factura => {
+        const fallida = factura.estado === 'fallida';
+        const tarjeta = nodo('button', undefined, 'tarjeta' + (fallida ? ' fallida' : ''));
+        tarjeta.type = 'button';
+        tarjeta.title = factura.titulo;
+        const nombre = factura.nombre.replace(/\.[^.]+$/, '').trim();
+        const primeraPalabra = nombre.match(/[^\s\p{Dash_Punctuation}]+/u)?.[0] ?? factura.nombre;
+        const guion = /\p{Dash_Punctuation}/u.exec(nombre);
+        const subtitulo = guion ? nombre.slice(guion.index + guion[0].length).trim() : '';
+        const varias = factura.totalFacturas > 1;
+        const origen = factura.extension.toUpperCase() + (varias ? ' · Factura ' + factura.posicion + ' de ' + factura.totalFacturas : '');
+        tarjeta.append(nodo('strong', primeraPalabra));
+        if (subtitulo) tarjeta.append(nodo('span', subtitulo, 'subtitulo-tarjeta'));
+        tarjeta.append(nodo('small', origen),
+          nodo('span', fallida ? 'Lectura fallida'
+            : (varias ? 'Archivo procesado en ' : 'Procesada en ') + tipo.format(factura.segundos) + ' s', 'estado'));
+        tarjeta.addEventListener('click', () => abrirDetalle(factura.id, tarjeta));
+        return tarjeta;
+      }));
+    }
+
+    function campo(datos, clave, tipoCampo, nullable = false) {
+      if (clave === 'taxes') return campoImpuestos(datos);
+      const etiqueta = nodo('label', etiquetas[clave]);
+      let control;
+      let obtener;
+      if (Array.isArray(tipoCampo)) {
+        control = nodo('select');
+        const valores = nullable ? ['null', ...tipoCampo] : tipoCampo;
+        for (const valor of valores) {
+          const opcion = nodo('option', valor === 'true' ? 'Sí' : valor === 'false' ? 'No' : valor);
+          opcion.value = valor;
+          control.append(opcion);
+        }
+        control.value = String(datos[clave]);
+        obtener = () => control.value === 'null' ? null : clave === 'supplied' ? control.value === 'true' : control.value;
+      } else {
+        control = nodo('input');
+        control.type = tipoCampo === 'numero' ? 'number' : 'text';
+        if (control.type === 'number') control.step = 'any';
+        control.required = !nullable;
+        control.placeholder = nullable ? 'null' : '';
+        control.value = datos[clave] ?? '';
+        obtener = () => nullable && control.value.trim() === '' ? null
+          : tipoCampo === 'numero' ? control.valueAsNumber : control.value.trim();
+      }
+      etiqueta.append(control);
+      camposEdicion.push(() => { datos[clave] = obtener(); });
+      return etiqueta;
+    }
+
+    function campoImpuestos(datos) {
+      const detalles = nodo('details', undefined, 'impuestos');
+      const titulo = nodo('summary', 'Impuestos');
+      detalles.append(titulo);
+      const opciones = Object.entries(impuestos).map(([codigo, texto]) => {
+        const etiqueta = nodo('label');
+        const check = nodo('input');
+        check.type = 'checkbox';
+        check.value = codigo;
+        check.checked = datos.taxes.includes(codigo);
+        etiqueta.append(check, document.createTextNode(texto));
+        detalles.append(etiqueta);
+        return check;
+      });
+      const elegidos = () => opciones.filter(opcion => opcion.checked).map(opcion => opcion.value);
+      const actualizar = () => { titulo.textContent = 'Impuestos · ' + (elegidos().map(codigo => impuestos[codigo]).join(', ') || '[]'); };
+      detalles.addEventListener('change', actualizar);
+      actualizar();
+      camposEdicion.push(() => { datos.taxes = elegidos(); });
+      return detalles;
+    }
+
+    function grupo(titulo, datos, definiciones) {
+      const fieldset = nodo('fieldset');
+      const cuerpo = nodo('div', undefined, 'campos');
+      cuerpo.append(...definiciones.map(definicion => campo(datos, ...definicion)));
+      fieldset.append(nodo('legend', titulo), cuerpo);
+      return fieldset;
+    }
+
+    function mostrarCampos(factura, motivo) {
+      camposEdicion = [];
+      $('guardarFactura').hidden = !factura;
+      $('campos').replaceChildren();
+      if (!factura) {
+        $('campos').append(nodo('h2', 'Lectura fallida'), nodo('p', motivo || 'Consulta el documento original.'));
+        return;
+      }
+      $('campos').append(
+        grupo('Proveedor', factura.contact, [['name'], ['vat_id', 'texto', true], ['address', 'texto', true]]),
+        grupo('Factura', factura, [
+          ['number', 'texto', true], ['date'], ['due_date', 'texto', true], ['currency'],
+          ['payment_method', pagos, true], ['discount', 'numero', true]
+        ]),
+        ...factura.items.map((item, i) => grupo('Línea ' + (i + 1), item, [
+          ['name'], ['description', 'texto', true], ['sku', 'texto', true], ['units', 'numero'], ['price', 'numero'],
+          ['discount', 'numero', true], ['supplied', ['false', 'true']], ['taxes']
+        ])),
+        grupo('Totales', factura.totals, [['subtotal', 'numero'], ['tax', 'numero'], ['retention', 'numero'], ['total', 'numero']])
+      );
+    }
+
+    async function abrirDetalle(id, boton) {
+      if ($('detalle').open) return;
+      try {
+        const factura = await api('/api/factura/' + id);
+        if ($('detalle').open) return;
+        estado.activa = factura;
+        botonDetalle = boton;
+        $('tituloDetalle').textContent = factura.titulo;
+        const visor = nodo(factura.extension === 'pdf' ? 'iframe' : 'img');
+        visor.src = urlLectura('/api/original/' + id);
+        if (visor.tagName === 'IFRAME') visor.title = 'Factura original en PDF';
+        else visor.alt = 'Imagen de la factura original';
+        $('visor').replaceChildren(visor);
+        mostrarCampos(factura.factura, factura.motivo);
+        aviso('', false, 'avisoFactura');
+        $('detalle').showModal();
+      } catch (error) {
+        aviso(error.message, true);
+      }
+    }
+
+    $('elegirArchivos').addEventListener('click', () => $('archivos').click());
+    $('elegirCarpeta').addEventListener('click', () => $('carpeta').click());
+    $('archivos').addEventListener('change', event => { agregar([...event.target.files]); event.target.value = ''; });
+    $('carpeta').addEventListener('change', event => {
+      agregar([...event.target.files].filter(archivo => archivo.webkitRelativePath.split('/').length <= 2));
+      event.target.value = '';
+    });
+    for (const evento of ['dragenter', 'dragover']) {
+      $('zona').addEventListener(evento, event => {
+        event.preventDefault();
+        if (!estado.ocupado) $('zona').classList.add('encima');
+      });
+    }
+    $('zona').addEventListener('dragleave', event => {
+      if (!$('zona').contains(event.relatedTarget)) $('zona').classList.remove('encima');
+    });
+    $('zona').addEventListener('drop', importarArrastre);
+    $('vaciar').addEventListener('click', () => {
+      estado.archivos = [];
+      actualizarSeleccion();
+      aviso('');
+    });
+    $('ajustes').addEventListener('click', () => mostrarClave());
+    $('cerrarClave').addEventListener('click', () => $('claveModal').close());
+    $('claveModal').addEventListener('close', () => { $('clave').value = ''; });
+    $('formClave').addEventListener('submit', async event => {
+      event.preventDefault();
+      $('guardarClave').disabled = true;
+      try {
+        await api('/api/clave', { method: 'POST', json: { clave: $('clave').value.trim() } });
+        estado.clave = true;
+        $('ajustes').textContent = 'Cambiar clave';
+        $('claveModal').close();
+        if (continuarConClave) await iniciarAnalisis();
+        else aviso('Clave guardada. Ya puedes importar tus facturas.');
+      } catch (error) {
+        aviso(error.message, true, 'errorClave');
+      } finally {
+        $('guardarClave').disabled = false;
+      }
+    });
+    $('analizar').addEventListener('click', iniciarAnalisis);
+    $('descargar').addEventListener('click', () => { window.location.href = urlLectura('/api/descarga'); });
+    $('cerrarDetalle').addEventListener('click', () => $('detalle').close());
+    $('detalle').addEventListener('close', () => {
+      estado.activa = null;
+      $('visor').replaceChildren();
+      botonDetalle?.focus();
+    });
+    $('formFactura').addEventListener('submit', async event => {
+      event.preventDefault();
+      const activa = estado.activa;
+      if (!activa?.factura) return;
+      $('guardarFactura').disabled = true;
+      camposEdicion.forEach(leer => leer());
+      try {
+        const guardada = await api('/api/factura/' + activa.id, { method: 'PUT', json: activa.factura });
+        if (estado.activa !== activa) return;
+        estado.activa = guardada;
+        mostrarCampos(guardada.factura);
+        aviso('Cambios guardados.', false, 'avisoFactura');
+      } catch (error) {
+        if (estado.activa === activa) aviso(error.message, true, 'avisoFactura');
+      } finally {
+        $('guardarFactura').disabled = false;
+      }
+    });
+
+    async function iniciar() {
+      try {
+        const datos = await api('/api/sesion', { method: 'POST' });
+        estado.lectura = datos.lectura;
+        estado.clave = datos.claveGuardada;
+        $('ajustes').disabled = false;
+        $('ajustes').textContent = estado.clave ? 'Cambiar clave' : 'Configurar clave';
+        actualizarSeleccion();
+        aviso(estado.clave ? '' : 'Configura tu clave de OpenAI para analizar facturas.');
+      } catch (error) {
+        aviso('No se pudo abrir la aplicación. Recarga la página para volver a intentarlo.', true);
+      }
+    }
+    iniciar();
+  </script>
+</body>
+</html>
